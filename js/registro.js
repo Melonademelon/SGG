@@ -1,12 +1,15 @@
-const registerForm = document.getElementById("register-form");
+document.addEventListener("DOMContentLoaded", async () => {
+    await window.AppDB.initDB();
 
-if (registerForm) {
+    const registerForm = document.getElementById("register-form");
+    if (!registerForm) return;
+
     // Escucha en tiempo real para activar/desactivar el botón según las reglas
     document.getElementById("reg-password").addEventListener("input", () => {
         validatePasswordRules('reg-password', 'btn-submit-reg', 'req-');
     });
 
-    registerForm.addEventListener("submit", (e) => {
+    registerForm.addEventListener("submit", async (e) => {
         e.preventDefault();
 
         const name = document.getElementById("reg-name").value.trim();
@@ -47,26 +50,36 @@ if (registerForm) {
             return showMessage("register-msg", "Las contraseñas ingresadas no coinciden.", "error");
         }
 
-        let users = JSON.parse(localStorage.getItem("usuarios_sgg")) || [];
-
-        // Verificar que el nombre de usuario no haya sido usado en otra cuenta
-        const usuarioRepetido = users.some(u => u.username.toLowerCase() === username.toLowerCase());
-        if (usuarioRepetido) {
+        // Verificar que el nombre de usuario no haya sido usado en otra cuenta en SQLite
+        const usuarioRepetido = window.AppDB.query(
+            `SELECT id_usuario FROM usuarios WHERE LOWER(username) = LOWER(?)`,
+            [username]
+        );
+        if (usuarioRepetido.length > 0) {
             return showMessage("register-msg", "Este nombre de usuario ya fue usado en otra cuenta. Elige uno diferente.", "error");
         }
 
-        // Verificar correo duplicado sin importar mayúsculas
-        if (users.some(u => u.email.toLowerCase() === email.toLowerCase())) {
+        // Verificar correo duplicado sin importar mayúsculas en SQLite
+        const emailRepetido = window.AppDB.query(
+            `SELECT id_usuario FROM usuarios WHERE LOWER(email) = LOWER(?)`,
+            [email]
+        );
+        if (emailRepetido.length > 0) {
             return showMessage("register-msg", "Este correo electrónico ya está vinculado a otra cuenta.", "error");
         }
 
-        // Guardar usuario
-        users.push({ nombre: name, apellido: surname, dob, email, username, password, question, answer });
-        localStorage.setItem("usuarios_sgg", JSON.stringify(users));
+        // Guardar usuario en SQLite (usando la columna password_hash de db.js)
+        window.AppDB.db.run(
+            `INSERT INTO usuarios (nombre, apellido, dob, email, username, password_hash, question, answer) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+            [name, surname, dob, email, username, password, question, answer]
+        );
+
+        // Persistir cambios en OPFS
+        await window.AppDB.save();
 
         showMessage("register-msg", "¡Cuenta creada con éxito! Redirigiendo...", "success");
         setTimeout(() => {
             window.location.href = "./login.html";
         }, 2000);
     });
-}
+});
