@@ -10,7 +10,20 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     document.getElementById("user-greeting").textContent = `¡Hola, ${currentUserName}!`;
-    document.getElementById("gasto-fecha").valueAsDate = new Date();
+
+    // Obtener fecha local actual en formato YYYY-MM-DD y bloquear fechas futuras
+    const obtenerFechaHoyLocal = () => {
+        const hoy = new Date();
+        const year = hoy.getFullYear();
+        const month = String(hoy.getMonth() + 1).padStart(2, "0");
+        const day = String(hoy.getDate()).padStart(2, "0");
+        return `${year}-${month}-${day}`;
+    };
+
+    const fechaInput = document.getElementById("gasto-fecha");
+    const fechaHoy = obtenerFechaHoyLocal();
+    fechaInput.value = fechaHoy;
+    fechaInput.max = fechaHoy;
 
     const formGastos = document.getElementById("form-gastos");
     const tipoSelect = document.getElementById("gasto-tipo");
@@ -23,6 +36,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     let chartBarrasInstance = null;
     let chartDonaInstance = null;
+    let chartMensualInstance = null;
 
     // Categorías según tipo
     const categoriasPorTipo = {
@@ -148,6 +162,44 @@ document.addEventListener("DOMContentLoaded", async () => {
         });
     };
 
+    // --- GRÁFICO 3: GASTOS MENSUALES (SQL GROUP BY MES) ---
+    const renderizarGraficoMensual = () => {
+        const canvas = document.getElementById("chartMensual");
+        if (!canvas) return;
+        const ctx = canvas.getContext("2d");
+
+        const res = window.AppDB.query(`
+            SELECT strftime('%Y-%m', fecha_gasto) as mes, SUM(monto) as total
+            FROM gastos
+            WHERE id_usuario = ? AND tipo = 'egreso' AND activo = 1
+            GROUP BY mes
+            ORDER BY mes ASC
+        `, [currentUserId]);
+
+        const labels = res.map(r => r.mes);
+        const dataValues = res.map(r => r.total);
+
+        if (chartMensualInstance) chartMensualInstance.destroy();
+
+        chartMensualInstance = new Chart(ctx, {
+            type: "bar",
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: "Gastos ($)",
+                    data: dataValues,
+                    backgroundColor: "#7ba4b5",
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } }
+            }
+        });
+    };
+
     // --- RENDERIZADO DE MOVIMIENTOS Y BALANCES ---
     const renderizarGastos = () => {
         listaGastos.innerHTML = "";
@@ -168,6 +220,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             balanceTotalEl.textContent = `$0.00`;
             renderizarGraficoBarras();
             renderizarGraficoDona();
+            renderizarGraficoMensual();
             return;
         }
 
@@ -210,6 +263,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         renderizarGraficoBarras();
         renderizarGraficoDona();
+        renderizarGraficoMensual();
     };
 
     // --- REGISTRAR O EDITAR MOVIMIENTO ---
@@ -220,10 +274,17 @@ document.addEventListener("DOMContentLoaded", async () => {
         const desc = document.getElementById("gasto-desc").value.trim();
         const monto = parseFloat(document.getElementById("gasto-monto").value);
         const cat = catSelect.value;
-        const fecha = document.getElementById("gasto-fecha").value;
+        const fecha = fechaInput.value;
         const fileInput = document.getElementById("gasto-comprobante");
 
         if (monto <= 0 || isNaN(monto)) return;
+
+        // Validar que no se registren movimientos en fechas futuras
+        const hoyActual = obtenerFechaHoyLocal();
+        if (!fecha || fecha > hoyActual) {
+            alert("No se pueden registrar movimientos con fechas futuras.");
+            return;
+        }
 
         // Cargar imagen mediante API externa si existe
         let urlComprobante = null;
@@ -271,7 +332,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                 document.getElementById("gasto-desc").value = g.descripcion;
                 document.getElementById("gasto-monto").value = g.monto;
                 catSelect.value = g.categoria;
-                document.getElementById("gasto-fecha").value = g.fecha_gasto;
+                fechaInput.value = g.fecha_gasto;
                 document.getElementById("form-title").textContent = "Editar Movimiento";
                 document.getElementById("btn-cancel-edit").classList.remove("hidden");
             }
@@ -284,7 +345,9 @@ document.addEventListener("DOMContentLoaded", async () => {
         document.getElementById("btn-cancel-edit").classList.add("hidden");
         formGastos.reset();
         actualizarCategoriasSelect();
-        document.getElementById("gasto-fecha").valueAsDate = new Date();
+        const hoyActual = obtenerFechaHoyLocal();
+        fechaInput.value = hoyActual;
+        fechaInput.max = hoyActual;
     };
 
     document.getElementById("btn-cancel-edit").addEventListener("click", salirModoEdicion);
