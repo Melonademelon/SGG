@@ -24,12 +24,15 @@
             <div class="form-group">
                 <input type="date" id="reg-dob" required title="Fecha de nacimiento" aria-label="Fecha de nacimiento">
             </div>
-            <div class="form-group"><input type="text" id="reg-email" placeholder="Correo electrónico" required aria-label="Correo electrónico"></div>
-            <div class="form-group"><input type="text" id="reg-username" placeholder="Nombre de Usuario" required aria-label="Nombre de Usuario"></div>
+            <div class="form-group">
+                <input type="text" id="reg-email" placeholder="Correo (@gmail.com, @alu.bue.edu.ar o @bue.edu.ar)" required aria-label="Correo electrónico">
+                <small style="display: block; margin-top: 6px; color: var(--text-secondary); font-size: 0.78rem;">Solo se aceptan correos @gmail.com, @alu.bue.edu.ar o @bue.edu.ar.</small>
+            </div>
+            <div class="form-group"><input type="text" id="reg-username" placeholder="Nombre de Usuario (único)" required aria-label="Nombre de Usuario"></div>
             
             <div class="form-group">
                 <input type="password" id="reg-password" placeholder="Contraseña" required aria-label="Contraseña">
-                <button class="field-icon toggle-password" data-target="reg-password" aria-label="Mostrar contraseña"><i class="fas fa-eye" aria-hidden="true"></i></button>
+                <button type="button" class="field-icon toggle-password" data-target="reg-password" aria-label="Mostrar contraseña"><i class="fas fa-eye" aria-hidden="true"></i></button>
             </div>
 
             <ul class="password-requirements" aria-label="Requisitos de seguridad de la contraseña">
@@ -42,7 +45,7 @@
 
             <div class="form-group">
                 <input type="password" id="reg-password-confirm" placeholder="Repetir Contraseña" required aria-label="Repetir Contraseña">
-                <button class="field-icon toggle-password" data-target="reg-password-confirm" aria-label="Mostrar contraseña"><i class="fas fa-eye" aria-hidden="true"></i></button>
+                <button type="button" class="field-icon toggle-password" data-target="reg-password-confirm" aria-label="Mostrar contraseña"><i class="fas fa-eye" aria-hidden="true"></i></button>
             </div>
 
             <div class="form-group">
